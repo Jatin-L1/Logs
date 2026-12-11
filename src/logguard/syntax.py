@@ -82,7 +82,7 @@ RULES = [
         "database",
         r"(?:^|\.)(?:query|executemany|executeQuery|executeUpdate|findMany|findUnique|insertOne|aggregate)$|(?:db|cursor|session|repository|stmt|statement)\.(?:execute|save|flush|delete)$",
     ),
-    ("timeout", r"(?:^|\.)(?:wait_for|timeout|orTimeout|setTimeout|timeoutAfter)$"),
+    ("timeout", r"(?:^|\.)(?:wait_for|timeout|orTimeout|timeoutAfter)$"),
     ("retry", r"(?:^|\.)(?:retry|backoff|retrying|RetryTemplate)(?:\.|$)"),
     (
         "authentication",
@@ -95,7 +95,7 @@ RULES = [
     ),
     (
         "file I/O",
-        r"^(?:open|fs\.|node:fs|Files\.|FileInputStream|FileOutputStream)|\.(?:readFile|writeFile|read_text|write_text|read_bytes|write_bytes|fopen)$",
+        r"^(?:open$|io\.open$|os\.open$|fs\.|node:fs|Files\.|FileInputStream|FileOutputStream)|\.(?:readFile|writeFile|read_text|write_text|read_bytes|write_bytes|fopen)$",
     ),
     (
         "background job",
@@ -103,7 +103,7 @@ RULES = [
     ),
     (
         "external API",
-        r"^(?:fetch$|requests\.|httpx\.|aiohttp\.|axios(?:\.|$)|urllib\.|HttpClient\.)|(?:client|http|api)\.(?:send|request|fetch|post|get|exchange)$",
+        r"^(?:fetch$|(?:requests|httpx|aiohttp)\.(?:request|get|post|put|patch|delete|head|options|stream)$|axios(?:\.|$)|urllib\.request\.(?:urlopen|urlretrieve)$|HttpClient\.)|(?:client|http|api)\.(?:send|request|fetch|post|get|exchange)$",
     ),
     (
         "third-party service",
@@ -387,6 +387,17 @@ def event_for(node, route, imports, loggers, lines):
         ):
             return None
         raw = value(node)
+        # FastAPI turns these expected client responses into HTTP status codes.
+        expression = node.named_children[0] if node.named_children else None
+        if expression is not None and expression.type == "call":
+            target = canonical(call_name(expression), imports)
+            arguments = field(expression, "arguments")
+            first = arguments.named_children[0] if arguments and arguments.named_children else None
+            status = value(first)
+            if target in {"fastapi.HTTPException", "starlette.exceptions.HTTPException"} and re.fullmatch(
+                r"(?:status_code\s*=\s*)?4[0-9]{2}", status
+            ):
+                return None
         if re.match(
             r"(?:raise|throw(?: new)?)\s+(?:ValueError|TypeError|ValidationError|"
             r"NotImplementedError|IllegalArgumentException|TypeError|RangeError)\b",
@@ -401,7 +412,16 @@ def event_for(node, route, imports, loggers, lines):
         return Event(line, column, end, node.type, "throw", route, category, preview=preview)
     name = call_name(node)
     if not IDENTIFIER.fullmatch(name):
-        return None
+        function = field(node, "function")
+        factory = field(function, "object") if function is not None else None
+        if (
+            factory is not None
+            and factory.type == "call"
+            and canonical(call_name(factory), imports) == "logging.getLogger"
+        ):
+            name = "logging." + value(field(function, "attribute"))
+        else:
+            return None
     receiver, _, tail = name.rpartition(".")
     method = tail.lower()
     if receiver and (

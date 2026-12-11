@@ -302,7 +302,10 @@ async function startScan(repository, ai = false) {
         renderFlows();
         const skipped = result.report.stats.skipped;
         const flags = ["repository_limit_reached", "failure_point_limit_reached", "parse_error", "parser_limit"];
-        if (flags.some((flag) => skipped[flag])) setNotice("Some source could not be analyzed. See analysis limits in the exported report.");
+        const notices = [];
+        if (skipped.scope_excluded) notices.push(`Repository scope excluded ${skipped.scope_excluded} entries via .logguardignore.`);
+        if (flags.some((flag) => skipped[flag])) notices.push("Some source could not be analyzed. See analysis limits in the exported report.");
+        if (notices.length) setNotice(notices.join(" "));
         break;
       }
       setStatus(result.stage, "running", result.progress);

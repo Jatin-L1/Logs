@@ -102,6 +102,7 @@ def test_archive_stream_only_extracts_supported_regular_files(tmp_path):
     with tarfile.open(fileobj=buffer, mode="w") as archive:
         for name in (
             "project/run.py",
+            "project/.logguardignore",
             "project/../escape.py",
             "/a/b.py",
             "project/.git/config.py",
@@ -117,7 +118,7 @@ def test_archive_stream_only_extracts_supported_regular_files(tmp_path):
         archive.addfile(link)
     zipped = gzip.compress(buffer.getvalue())
     materialize((zipped[i : i + 9] for i in range(0, len(zipped), 9)), tmp_path)
-    assert [path.name for path in tmp_path.iterdir()] == ["run.py"]
+    assert {path.name for path in tmp_path.iterdir()} == {"run.py", ".logguardignore"}
     assert (tmp_path / "run.py").read_bytes() == b"print(12)"
 
 
@@ -343,3 +344,77 @@ def test_inner_rethrow_log_covers_original_failure_in_outer_fallback(tmp_path):
     report = audit(tmp_path)
     assert report["coverage"]["covered"] == 1
     assert report["issues"] == []
+
+
+def test_scan_scope_keeps_demos_available_when_scanned_directly(tmp_path):
+    put(tmp_path, ".logguardignore", "/examples/\n")
+    put(tmp_path, "examples/demo.py", "def upload(db):\n    db.query('demo')")
+    put(tmp_path, "service.py", "def upload(db):\n    db.query('service')")
+    report = audit(tmp_path)
+    assert report["stats"]["skipped"]["scope_excluded"] == 1
+    assert {item["path"] for item in report["issues"]} == {"service.py"}
+    assert audit(tmp_path / "examples")["issues"][0]["path"] == "demo.py"
+
+
+def test_browser_ui_and_http_client_responses_do_not_report_io_gaps(tmp_path):
+    put(
+        tmp_path,
+        "ui.js",
+        """
+        function render() {
+            openFinding();
+            setTimeout(refresh, 250);
+        }
+    """,
+    )
+    put(
+        tmp_path,
+        "routes.py",
+        """
+        from fastapi import HTTPException as ClientError
+        from urllib.parse import urlsplit
+        def endpoint(url):
+            if not urlsplit(url).hostname:
+                raise ClientError(status_code=400, detail="Invalid URL")
+            raise ClientError(status_code=503, detail="Service unavailable")
+    """,
+    )
+    issues = audit(tmp_path)["issues"]
+    assert [(issue["path"], issue["line"]) for issue in issues] == [("routes.py", 6)]
+
+
+def test_inline_stdlib_logger_covers_exception_boundary(tmp_path):
+    put(
+        tmp_path,
+        "service.py",
+        """
+        import logging as logs
+        def lookup(db):
+            try:
+                return db.query("records")
+            except Exception:
+                logs.getLogger(__name__).error("Database lookup failed at request boundary")
+                return []
+    """,
+    )
+    report = audit(tmp_path)
+    assert report["coverage"]["covered"] == 1
+    assert report["issues"] == []
+
+
+def test_cache_degradation_is_logged_once_per_phase(tmp_path, caplog):
+    from logguard.repository import Source
+    from logguard.storage import SyntaxCache
+
+    cache = SyntaxCache(True)
+    cache.db.execute("DROP TABLE syntax")
+    source = Source("service.py", "Python", b"def ready(): return True\n")
+    try:
+        assert cache.read(source).valid
+        assert cache.read(source).valid
+    finally:
+        cache.close()
+    assert [item.getMessage() for item in caplog.records] == [
+        '{"event":"syntax_cache_degraded","phase":"read"}',
+        '{"event":"syntax_cache_degraded","phase":"write"}',
+    ]

@@ -51,7 +51,7 @@ jobs:
       - run: docker run --rm logguard:ci scan /app/examples/checkout --no-ai --format json
       - run: |
           docker run -d --name logguard-ci -p 127.0.0.1:3000:3000 logguard:ci
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/session
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:3000/api/session
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

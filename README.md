@@ -39,6 +39,17 @@ Exit status **0** means success, **2** means an input, I/O, or runtime error, an
 
 Fix mode adds a literal-only event using a recognized logger already present in the applicable scope. Patchable findings include a zero-context diff that can be inspected independently. Manual suggestions are sketches with repository literals masked. Review them against the local source. Re-run suggestions after source changes to get current IDs. After applying, keep the transaction ID and run the project's normal tests in your trusted development workflow.
 
+## Scan scope and results
+
+A root-level `.logguardignore` uses Git-style path patterns to scope analysis without affecting version control. LogGuard's own policy excludes the intentionally faulty demos in `examples/` and the benchmark tooling in `scripts/`. The dashboard and reports disclose scope exclusions. To explore a demo, scan that directory explicitly.
+
+```bash
+uv run logguard scan . --no-ai
+uv run logguard scan examples/checkout --no-ai
+```
+
+A coverage score measures logging evidence along detected static failure paths. Review each finding in context, especially when the application reports an error to a user, a framework, or a logging wrapper. Review patches before applying them.
+
 ## AI configuration
 
 The default provider is `off`. Set the following using your secret manager or shell environment. The dashboard asks for AI enrichment per scan and uses server-side credentials.

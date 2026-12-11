@@ -128,7 +128,10 @@ def materialize(chunks, folder):
                 if not entry.isfile() or entry.size > MAX_FILE:
                     continue
                 path = folder.joinpath(*parts[1:])
-                if path.name not in MANIFESTS | {".gitignore"} and path.suffix not in LANGUAGES:
+                if (
+                    path.name not in MANIFESTS | {".gitignore", ".logguardignore"}
+                    and path.suffix not in LANGUAGES
+                ):
                     continue
                 file = archive.extractfile(entry)
                 if file is not None:
@@ -232,6 +235,18 @@ def discover(root, max_files=5000, max_bytes=80_000_000, *, include_tests=False)
     sources, manifests = [], {}
     skipped = Counter()
     visited = loaded = 0
+    try:
+        scope = read_limited(root / ".logguardignore", 128_000)
+    except FileNotFoundError:
+        scope = b""
+    except (OSError, UnicodeError):
+        raise RepositoryError("Could not read .logguardignore.") from None
+    if scope is None:
+        raise RepositoryError(".logguardignore must be a regular UTF-8 file of at most 128 KB.")
+    try:
+        scope_rules = GitIgnoreSpec.from_lines(scope.decode().splitlines())
+    except ValueError:
+        raise RepositoryError("Invalid pattern in .logguardignore.") from None
     stack = [(root, ())]
     while stack:
         directory, inherited = stack.pop()
@@ -263,6 +278,9 @@ def discover(root, max_files=5000, max_bytes=80_000_000, *, include_tests=False)
             relative = path.relative_to(root).as_posix()
             if not relative.isprintable():
                 skipped["unsupported_path"] += 1
+                continue
+            if scope_rules.match_file(relative + ("/" if is_dir else "")):
+                skipped["scope_excluded"] += 1
                 continue
             ignored = False
             for prefix, spec in inherited:

@@ -1,6 +1,7 @@
 """Private, bounded, content-addressed syntax cache."""
 
 import json
+import logging
 import os
 import sqlite3
 from dataclasses import asdict
@@ -10,7 +11,8 @@ from pathlib import Path
 from .model import Module
 from .syntax import analyze_source
 
-CACHE_VERSION = "1.0.0-11"
+CACHE_VERSION = "1.0.0-13"
+LOG = logging.getLogger("logguard")
 
 
 def digest(data):
@@ -30,6 +32,7 @@ class SyntaxCache:
     def __init__(self, enabled):
         self.db = None
         self.hits = 0
+        self.reported_failures = set()
         if enabled:
             try:
                 self.db = sqlite3.connect(state_dir() / "syntax.sqlite", timeout=1)
@@ -37,6 +40,12 @@ class SyntaxCache:
                 self.db.execute("CREATE TABLE IF NOT EXISTS syntax (key TEXT PRIMARY KEY, value TEXT)")
             except (OSError, ValueError, sqlite3.Error):
                 self.close()
+                self.report_failure("initialize")
+
+    def report_failure(self, phase):
+        if phase not in self.reported_failures:
+            self.reported_failures.add(phase)
+            LOG.warning('{"event":"syntax_cache_degraded","phase":"%s"}', phase)
 
     def read(self, source):
         key = f"{CACHE_VERSION}:{source.language}:{digest(source.content)}"
@@ -48,7 +57,7 @@ class SyntaxCache:
                     self.hits += 1
                     return result
             except (sqlite3.Error, TypeError, ValueError, KeyError):
-                pass
+                self.report_failure("read")
         module = analyze_source(source.language, source.content)
         if self.db:
             try:
@@ -57,7 +66,7 @@ class SyntaxCache:
                     with self.db:
                         self.db.execute("INSERT OR REPLACE INTO syntax VALUES (?, ?)", (key, payload))
             except sqlite3.Error:
-                pass
+                self.report_failure("write")
         return module
 
     def close(self):
@@ -70,6 +79,10 @@ class SyntaxCache:
                         self.db.execute("DELETE FROM syntax")
                     self.db.execute("VACUUM")
             except sqlite3.Error:
-                pass
-            self.db.close()
-            self.db = None
+                self.report_failure("maintenance")
+            try:
+                self.db.close()
+            except sqlite3.Error:
+                self.report_failure("close")
+            finally:
+                self.db = None

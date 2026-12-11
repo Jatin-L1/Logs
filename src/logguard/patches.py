@@ -3,6 +3,7 @@
 import base64
 import fcntl
 import json
+import logging
 import os
 import re
 import stat
@@ -190,9 +191,15 @@ def apply(root, issues, approved_ids):
                 journal["state"] = "rolled_back"
                 journal_write(folder, manifest, journal)
             except (OSError, PatchError):
+                logging.getLogger("logguard").error(
+                    '{"event":"patch_recovery_required","transaction":"%s"}', transaction
+                )
                 raise PatchError(
                     f"Edit interrupted. Recovery journal {transaction} is available."
                 ) from None
+            logging.getLogger("logguard").warning(
+                '{"event":"patch_interrupted_and_restored","transaction":"%s"}', transaction
+            )
             raise PatchError("Edit interrupted. Original source restored.") from None
     log_event("patch_applied", files=len(grouped), issues=len(approved), transaction=transaction)
     return {"transaction": transaction, "files": sorted(grouped), "approved": sorted(approved)}

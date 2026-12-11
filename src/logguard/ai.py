@@ -1,6 +1,7 @@
 """Optional provider reasoning over bounded, source-free evidence."""
 
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -149,6 +150,9 @@ def enrich(issues, *, enabled, provider=None, transport=None):
     try:
         provider = provider or Provider.configured()
     except ValueError:
+        logging.getLogger("logguard").warning(
+            '{"event":"ai_enrichment_unavailable","reason":"configuration_error"}'
+        )
         metrics.update(provider="configuration error", failed_batches=1)
         return metrics
     if not provider:
