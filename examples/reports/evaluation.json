@@ -1,0 +1,53 @@
+{
+  "tp": 18,
+  "fp": 0,
+  "fn": 1,
+  "fp_on_controls": 0,
+  "negative_controls": 16,
+  "patches": 5,
+  "valid_patches": 5,
+  "precision": 1.0,
+  "recall": 0.9474,
+  "false_positive_rate": 0.0,
+  "patch_validity": 1.0,
+  "false_negatives": [
+    [
+      "worker",
+      "worker.py",
+      56,
+      "missing-log"
+    ]
+  ],
+  "unexpected_findings": [],
+  "latency": [
+    {
+      "dataset": "checkout",
+      "files": 8,
+      "median_uncached_ms": 8.3,
+      "median_cached_ms": 5.86
+    },
+    {
+      "dataset": "worker",
+      "files": 2,
+      "median_uncached_ms": 3.16,
+      "median_cached_ms": 2.13
+    }
+  ],
+  "synthetic_scale": {
+    "files": 1000,
+    "failure_points": 1002,
+    "cold_ms": 1174,
+    "warm_ms": 493,
+    "warm_cache_hits": 1000
+  },
+  "llm": {
+    "provider": "openai",
+    "requests": 3,
+    "input_tokens": 1440,
+    "output_tokens": 252,
+    "failed_batches": 0,
+    "enriched": 18,
+    "usage_reported": true,
+    "source": "replayed provider responses and illustrative usage counters"
+  }
+}

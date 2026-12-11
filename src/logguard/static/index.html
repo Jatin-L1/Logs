@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7fa">
+<title>LogGuard · Observability review</title>
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="LogGuard home">
+    <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 4.5 6v5c0 4.7 2.8 7.9 7.5 10 4.7-2.1 7.5-5.3 7.5-10V6L12 3Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h2l1.2-3.2 1.9 6.3 1.1-3.1H16" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+    <span>Log<span class="brand-accent">Guard</span><small>OBSERVABILITY REVIEW</small></span>
+  </a>
+  <nav aria-label="Dashboard" class="nav">
+    <button data-view="overview" aria-current="page"><span aria-hidden="true">▦</span> Overview</button>
+    <button data-view="findings"><span aria-hidden="true">◎</span> Findings <b id="nav-count"></b></button>
+    <button data-view="flows"><span aria-hidden="true">⌘</span> Call graph</button>
+  </nav>
+  <div class="side-footer"><a id="source-download" href="/release" download hidden>↓ Download source</a><div><span></span> Static analysis agent</div></div>
+</aside>
+<main>
+  <header class="topbar"><span>Workspace <b>/</b> <strong id="breadcrumb">Overview</strong></span><button id="export" class="button ghost" disabled>↓ <span>Export report</span></button></header>
+  <div class="workspace">
+    <section class="page-heading">
+      <div><p class="eyebrow">REPOSITORY INTELLIGENCE</p><h1 id="heading">Logging coverage</h1><p id="subtitle">Trace failures across your codebase and find where logs fall short.</p></div>
+      <button class="button primary" id="new-scan">＋ New scan</button>
+    </section>
+    <section class="repository-strip" aria-label="Repository analysis">
+      <span class="repo-icon" aria-hidden="true">⌘</span>
+      <div class="repo-meta"><strong id="repo-name">Repository</strong><small id="repo-langs">Choose a repository to begin.</small></div>
+      <div id="run-state" class="state" role="status"><i></i><span>Ready to scan</span></div>
+      <progress hidden id="progress" max="100" value="0"></progress>
+    </section>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <div id="overview" class="view">
+      <section class="metrics" aria-label="Analysis metrics">
+        <article class="metric coverage"><span class="metric-symbol cyan" aria-hidden="true">◎</span><h2>Logging coverage</h2><div class="metric-number" id="coverage-value">—</div><p id="coverage-note">Measured failure paths</p></article>
+        <article class="metric"><span class="metric-symbol blue" aria-hidden="true">⇢</span><h2>Failure points</h2><div class="metric-number" id="points-value">—</div><p id="points-note">Across the call graph</p></article>
+        <article class="metric"><span class="metric-symbol amber" aria-hidden="true">△</span><h2>Open findings</h2><div class="metric-number" id="issues-value">—</div><p id="issues-note">Across all severities</p></article>
+        <article class="metric"><span class="metric-symbol violet" aria-hidden="true">◇</span><h2>Validated fixes</h2><div class="metric-number" id="fixes-value">—</div><p>Available for review</p></article>
+      </section>
+      <section class="analytics">
+        <article class="panel">
+          <div class="panel-heading"><div><h2>Findings by severity</h2><p>Distribution across the scanned repository</p></div><span class="panel-mark" aria-hidden="true">▥</span></div>
+          <div id="severity-bars" class="bars"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h2>Coverage by language</h2><p>Failure points with adequate logs</p></div><span class="panel-mark" aria-hidden="true">〈〉</span></div>
+          <div id="language-bars" class="bars"></div>
+        </article>
+      </section>
+    </div>
+
+    <section id="finding-section" class="panel finding-panel" aria-label="Findings">
+      <div class="panel-heading"><div><h2>Findings</h2><p id="finding-summary">Explore logging gaps, quality issues, and suggested fixes.</p></div><button id="apply" class="button primary" hidden>Apply approved</button></div>
+      <div class="filters">
+        <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="file-filter" placeholder="Filter by file or function" aria-label="Filter by file or function"></label>
+        <label><span class="sr">Severity</span><select id="severity-filter" aria-label="Severity"><option value="">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        <label><span class="sr">Confidence</span><select id="confidence-filter" aria-label="Confidence"><option value="0">Any confidence</option><option value=".9">90% and above</option><option value=".8">80% and above</option><option value=".7">70% and above</option></select></label>
+        <label><span class="sr">Language</span><select id="language-filter" aria-label="Language"><option value="">All languages</option></select></label>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Confidence</th><th scope="col"><span class="sr">Open</span></th></tr></thead><tbody id="finding-rows"></tbody></table></div>
+      <div class="table-footer"><span id="table-count"></span><div><button class="button ghost compact" id="previous" disabled>‹ Previous</button><button class="button ghost compact" id="next" disabled>Next ›</button></div></div>
+    </section>
+
+    <section id="flow-section" class="panel view" hidden>
+      <div class="panel-heading"><div><h2>Resolved calls</h2><p>Explore callers, callees and detected failure paths.</p></div></div>
+      <label class="search flow-search"><span aria-hidden="true">⌕</span><input type="search" id="flow-filter" placeholder="Filter calls and failure points" aria-label="Filter calls and failure points"></label>
+      <div id="flow-list" class="flow-list"></div>
+      <div class="panel-heading flow-heading"><div><h2>Detected failure points</h2><p id="flow-count"></p></div></div>
+      <div id="point-list" class="flow-list"></div>
+      <div class="table-footer"><span id="flow-page"></span><div><button class="button ghost compact" id="flow-previous" disabled>‹ Previous</button><button class="button ghost compact" id="flow-next" disabled>Next ›</button></div></div>
+    </section>
+
+    <footer class="main-footer"><span>LogGuard <a id="mobile-source-download" href="/release" download hidden>· Download source</a></span><span id="scan-stats">Static observability analysis</span></footer>
+  </div>
+</main>
+
+<dialog id="scan-dialog" aria-labelledby="scan-title">
+  <form id="scan-form">
+    <div class="dialog-head"><div><p class="eyebrow">REPOSITORY INPUT</p><h2 id="scan-title">New scan</h2></div><button type="button" class="icon-button" data-close="scan-dialog" aria-label="Close">×</button></div>
+    <label class="input-label" for="repository-input">Repository</label>
+    <input type="text" id="repository-input" placeholder="Local directory or https://github.com/owner/repository" required maxlength="1024">
+    <p class="help">Local paths must be inside the server's configured repository root.</p>
+    <label class="check"><input type="checkbox" id="ai-input"> Use the configured AI provider</label>
+    <div class="dialog-actions"><button type="button" id="demo" class="button ghost" hidden>Use sample repository</button><button type="submit" class="button primary">Run analysis</button></div>
+  </form>
+</dialog>
+<dialog id="detail-dialog" aria-labelledby="detail-title" class="detail-dialog">
+  <div class="dialog-head"><div><p class="eyebrow" id="detail-label">FINDING</p><h2 id="detail-title"></h2><p id="detail-location" class="code-meta"></p></div><button type="button" class="icon-button" data-close="detail-dialog" aria-label="Close">×</button></div>
+  <div class="detail-body">
+    <p id="detail-description"></p><p id="detail-reason"></p>
+    <h3>Execution flow</h3><div id="detail-flows"></div>
+    <div class="code-compare"><article><h3>Original excerpt</h3><pre id="detail-original"></pre></article><article><h3>Suggested change</h3><pre id="detail-suggested"></pre></article></div>
+    <details id="detail-diff"><summary>Validated patch</summary><pre id="diff-code"></pre></details>
+    <p id="detail-benefit"></p><p id="detail-ai" class="help"></p>
+  </div>
+  <div class="dialog-actions"><button id="reject" class="button ghost" hidden>Reject</button><button id="approve" class="button primary" hidden>Approve patch</button></div>
+</dialog>
+<dialog id="export-dialog" aria-labelledby="export-title">
+  <div class="dialog-head"><div><p class="eyebrow">DOWNLOAD</p><h2 id="export-title">Export report</h2></div><button type="button" class="icon-button" data-close="export-dialog" aria-label="Close">×</button></div>
+  <div class="dialog-actions"><a class="button ghost" id="export-json" download>JSON</a><a class="button primary" id="export-md" download>Markdown</a></div>
+</dialog>
+</body>
+</html>

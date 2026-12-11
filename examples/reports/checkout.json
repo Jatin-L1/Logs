@@ -1,0 +1,832 @@
+{
+  "schema_version": 1,
+  "repository": "checkout",
+  "remote": false,
+  "mode": "suggest",
+  "architecture": {
+    "languages": {
+      "TypeScript": 1,
+      "JavaScript": 3,
+      "Python": 3,
+      "Java": 1
+    },
+    "frameworks": [
+      "Express",
+      "FastAPI"
+    ],
+    "dependencies": [
+      "express",
+      "fastapi",
+      "httpx",
+      "pino"
+    ],
+    "manifests": {
+      "web/package.json": [
+        "express",
+        "pino"
+      ],
+      "python/requirements.txt": [
+        "fastapi",
+        "httpx"
+      ]
+    },
+    "layers": {
+      "interface": [
+        "python/api.py"
+      ],
+      "data": [
+        "java/Repository.java"
+      ],
+      "background": [
+        "python/jobs.py"
+      ],
+      "integration": [
+        "web/client.js",
+        "python/clients.py"
+      ]
+    },
+    "logger_frameworks": [
+      "javascript",
+      "jul",
+      "python"
+    ]
+  },
+  "coverage": {
+    "percent": 30.8,
+    "covered": 4,
+    "total": 13,
+    "by_language": {
+      "Java": {
+        "covered": 1,
+        "total": 2
+      },
+      "JavaScript": {
+        "covered": 1,
+        "total": 2
+      },
+      "Python": {
+        "covered": 2,
+        "total": 7
+      },
+      "TypeScript": {
+        "covered": 0,
+        "total": 2
+      }
+    }
+  },
+  "stats": {
+    "files": 8,
+    "parsed_files": 8,
+    "cache_hits": 0,
+    "functions": 18,
+    "call_edges": 3,
+    "skipped": {},
+    "elapsed_ms": 10
+  },
+  "ai": {
+    "provider": "off",
+    "requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "failed_batches": 0,
+    "enriched": 0,
+    "usage_reported": false
+  },
+  "issues": [
+    {
+      "id": "fbad39f22b9ad977",
+      "rule": "silent-exception",
+      "severity": "high",
+      "confidence": 0.93,
+      "path": "java/Repository.java",
+      "line": 14,
+      "column": 1,
+      "language": "Java",
+      "function": "Repository.settle",
+      "category": "transaction",
+      "failure": "Transaction may fail at Repository.settle (connection.commit).",
+      "reason": "This handler can consume a failure and continue or return a fallback without recording it.",
+      "benefit": "Explain fallback behavior and reveal failures that never reach an outer handler.",
+      "level": "error",
+      "statement": "LOG.severe(\"Operation failed; exception handled at this boundary\");",
+      "original_code": "        } catch (Exception failure) {\n            return false;\n        }",
+      "suggested_code": "        } catch (Exception failure) {\n            LOG.severe(\"Operation failed; exception handled at this boundary\");\n            return false;\n        }",
+      "execution_flows": [
+        [
+          "java/Repository.java:12 Repository.settle",
+          "java/Repository.java:14 exception handler"
+        ]
+      ],
+      "patch": {
+        "path": "java/Repository.java",
+        "offset": 383,
+        "line": 15,
+        "expected_sha256": "811d0c68af9a172cf82120fec9a0c15866c9b57d11380b315200f796cd212df5",
+        "addition": "            LOG.severe(\"Operation failed; exception handled at this boundary\");\n",
+        "diff": "--- a/java/Repository.java\n+++ b/java/Repository.java\n@@ -14,0 +15,1 @@\n+            LOG.severe(\"Operation failed; exception handled at this boundary\");\n"
+      },
+      "patch_available": true
+    },
+    {
+      "id": "55a165f4a29b7501",
+      "rule": "silent-exception",
+      "severity": "high",
+      "confidence": 0.91,
+      "path": "python/api.py",
+      "line": 11,
+      "column": 1,
+      "language": "Python",
+      "function": "quote_shipping",
+      "category": "external API",
+      "failure": "External api may fail at fetch_rate (httpx.get).",
+      "reason": "This handler can consume a failure and continue or return a fallback without recording it.",
+      "benefit": "Explain fallback behavior and reveal failures that never reach an outer handler.",
+      "level": "error",
+      "statement": "logger.error(\"Operation failed; exception handled at this boundary\")",
+      "original_code": "    except Exception:\n        return {***********: False}",
+      "suggested_code": "    except Exception:\n        logger.error(\"Operation failed; exception handled at this boundary\")\n        return {***********: False}",
+      "execution_flows": [
+        [
+          "python/clients.py:6 fetch_rate",
+          "python/api.py:10 quote_shipping",
+          "python/api.py:11 exception handler"
+        ]
+      ],
+      "patch": {
+        "path": "python/api.py",
+        "offset": 253,
+        "line": 12,
+        "expected_sha256": "14d628f68189b628db6e196284907fd0ef8c6a3763feb8a705516a2a546d48fc",
+        "addition": "        logger.error(\"Operation failed; exception handled at this boundary\")\n",
+        "diff": "--- a/python/api.py\n+++ b/python/api.py\n@@ -11,0 +12,1 @@\n+        logger.error(\"Operation failed; exception handled at this boundary\")\n"
+      },
+      "patch_available": true
+    },
+    {
+      "id": "89e15c6cb3b13483",
+      "rule": "sensitive-log",
+      "severity": "high",
+      "confidence": 0.9,
+      "path": "python/api.py",
+      "line": 24,
+      "column": 5,
+      "language": "Python",
+      "function": "update_payment",
+      "category": "exception handler",
+      "failure": "Exception handler may fail at update_payment (logger.info).",
+      "reason": "A log argument matches a sensitive field or credential pattern.",
+      "benefit": "Preserve diagnostic value while reducing exposure through log storage and forwarding.",
+      "level": "info",
+      "statement": "logger.info(\"Operation outcome recorded\")",
+      "original_code": "    logger.info(*****************************, extra={************: card_token})",
+      "suggested_code": "logger.info(\"Operation outcome recorded\")",
+      "execution_flows": [
+        [
+          "python/api.py:24 update_payment"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "a86a471b80ded0e4",
+      "rule": "silent-exception",
+      "severity": "high",
+      "confidence": 0.91,
+      "path": "web/checkout.ts",
+      "line": 9,
+      "column": 1,
+      "language": "TypeScript",
+      "function": "inventory",
+      "category": "external API",
+      "failure": "External api may fail at requestInventory (fetch).",
+      "reason": "This handler can consume a failure and continue or return a fallback without recording it.",
+      "benefit": "Explain fallback behavior and reveal failures that never reach an outer handler.",
+      "level": "error",
+      "statement": "logger.error(\"Operation failed; exception handled at this boundary\");",
+      "original_code": "  } catch (error) {\n    return [];\n  }",
+      "suggested_code": "  } catch (error) {\n    logger.error(\"Operation failed; exception handled at this boundary\");\n    return [];\n  }",
+      "execution_flows": [
+        [
+          "web/client.js:2 requestInventory",
+          "web/checkout.ts:8 inventory",
+          "web/checkout.ts:9 exception handler"
+        ]
+      ],
+      "patch": {
+        "path": "web/checkout.ts",
+        "offset": 203,
+        "line": 10,
+        "expected_sha256": "7346f78ec6fd54ae0fe83da9b84da975b69ea38fba1347b214ed4ef511dcda7b",
+        "addition": "    logger.error(\"Operation failed; exception handled at this boundary\");\n",
+        "diff": "--- a/web/checkout.ts\n+++ b/web/checkout.ts\n@@ -9,0 +10,1 @@\n+    logger.error(\"Operation failed; exception handled at this boundary\");\n"
+      },
+      "patch_available": true
+    },
+    {
+      "id": "92d79e40d6831e5d",
+      "rule": "wrong-level",
+      "severity": "high",
+      "confidence": 0.91,
+      "path": "web/checkout.ts",
+      "line": 18,
+      "column": 5,
+      "language": "TypeScript",
+      "function": "saveOrder",
+      "category": "database",
+      "failure": "Database may fail at saveOrder (db.query).",
+      "reason": "The failure is logged below the level expected for this handler or operation.",
+      "benefit": "Keep actionable failures visible at the application's expected log threshold.",
+      "level": "error",
+      "statement": "logger.error(\"Database failed; exception reached this boundary\");",
+      "original_code": "    logger.debug(**************************************);",
+      "suggested_code": "logger.error(\"Database failed; exception reached this boundary\");",
+      "execution_flows": [
+        [
+          "web/checkout.ts:16 saveOrder",
+          "web/checkout.ts:17 exception handler"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "98e59dbdc5cdda5c",
+      "rule": "sensitive-log",
+      "severity": "high",
+      "confidence": 0.9,
+      "path": "web/uploads.js",
+      "line": 17,
+      "column": 3,
+      "language": "JavaScript",
+      "function": "logRequest",
+      "category": "exception handler",
+      "failure": "Exception handler may fail at logRequest (logger.info).",
+      "reason": "A log argument matches a sensitive field or credential pattern.",
+      "benefit": "Preserve diagnostic value while reducing exposure through log storage and forwarding.",
+      "level": "info",
+      "statement": "logger.info(\"Operation outcome recorded\");",
+      "original_code": "  logger.info({ [redacted]: request.[redacted].[redacted] });",
+      "suggested_code": "logger.info(\"Operation outcome recorded\");",
+      "execution_flows": [
+        [
+          "web/uploads.js:17 logRequest"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "a02d852f72d8b45d",
+      "rule": "wrong-level",
+      "severity": "medium",
+      "confidence": 0.87,
+      "path": "python/api.py",
+      "line": 31,
+      "column": 9,
+      "language": "Python",
+      "function": "read_export",
+      "category": "file I/O",
+      "failure": "File i/o may fail at read_export (open).",
+      "reason": "The failure is logged below the level expected for this handler or operation.",
+      "benefit": "Keep actionable failures visible at the application's expected log threshold.",
+      "level": "error",
+      "statement": "logger.error(\"File i/o failed; exception reached this boundary\")",
+      "original_code": "        logger.info(******)",
+      "suggested_code": "logger.error(\"File i/o failed; exception reached this boundary\")",
+      "execution_flows": [
+        [
+          "python/api.py:29 read_export",
+          "python/api.py:30 exception handler"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "5605e556e7454acb",
+      "rule": "silent-exception",
+      "severity": "medium",
+      "confidence": 0.84,
+      "path": "python/jobs.py",
+      "line": 10,
+      "column": 1,
+      "language": "Python",
+      "function": "dispatch",
+      "category": "timeout",
+      "failure": "Timeout may fail at dispatch (asyncio.wait_for).",
+      "reason": "This handler can consume a failure and continue or return a fallback without recording it.",
+      "benefit": "Explain fallback behavior and reveal failures that never reach an outer handler.",
+      "level": "error",
+      "statement": "logger.error(\"Operation failed; exception handled at this boundary\")",
+      "original_code": "    except Exception:\n        return None",
+      "suggested_code": "    except Exception:\n        logger.error(\"Operation failed; exception handled at this boundary\")\n        return None",
+      "execution_flows": [
+        [
+          "python/jobs.py:9 dispatch",
+          "python/jobs.py:10 exception handler"
+        ]
+      ],
+      "patch": {
+        "path": "python/jobs.py",
+        "offset": 193,
+        "line": 11,
+        "expected_sha256": "e13162eef7fc8b1a74d1c1031773355a287588cd96890240ac2e89a5144d8a22",
+        "addition": "        logger.error(\"Operation failed; exception handled at this boundary\")\n",
+        "diff": "--- a/python/jobs.py\n+++ b/python/jobs.py\n@@ -10,0 +11,1 @@\n+        logger.error(\"Operation failed; exception handled at this boundary\")\n"
+      },
+      "patch_available": true
+    },
+    {
+      "id": "2d5573e1a111c97e",
+      "rule": "missing-log",
+      "severity": "medium",
+      "confidence": 0.83,
+      "path": "python/jobs.py",
+      "line": 15,
+      "column": 5,
+      "language": "Python",
+      "function": "cleanup",
+      "category": "resource cleanup",
+      "failure": "Resource cleanup may fail at cleanup (connection.close).",
+      "reason": "No adequate error log was found on this statically visible failure path.",
+      "benefit": "Distinguish this failure from successful execution and locate its boundary.",
+      "level": "warning",
+      "statement": "logger.warning(\"Resource cleanup failed; exception reached this boundary\")",
+      "original_code": "    connection.close()",
+      "suggested_code": "try:\n    connection.close()\nexcept Exception:\n    logger.warning(\"Resource cleanup failed; exception reached this boundary\")\n    raise",
+      "execution_flows": [
+        [
+          "python/jobs.py:15 cleanup"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "4b176ffcefda6aee",
+      "rule": "missing-log",
+      "severity": "medium",
+      "confidence": 0.87,
+      "path": "python/jobs.py",
+      "line": 20,
+      "column": 9,
+      "language": "Python",
+      "function": "require_admin",
+      "category": "authorization denial",
+      "failure": "[redacted] denial may fail at require_admin (raise_statement).",
+      "reason": "No adequate error log was found on this statically visible failure path.",
+      "benefit": "Distinguish this failure from successful execution and locate its boundary.",
+      "level": "warning",
+      "statement": "logger.warning(\"Authorization denial failed; exception reached this boundary\")",
+      "original_code": "        raise PermissionError(*********************)",
+      "suggested_code": "        logger.warning(\"Authorization denial failed; exception reached this boundary\")\n        raise PermissionError(*********************)",
+      "execution_flows": [
+        [
+          "python/jobs.py:20 require_admin"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "eefd63f58f3d3c40",
+      "rule": "missing-log",
+      "severity": "medium",
+      "confidence": 0.86,
+      "path": "web/checkout.ts",
+      "line": 25,
+      "column": 5,
+      "language": "TypeScript",
+      "function": "closeOrder",
+      "category": "unexpected state",
+      "failure": "Unexpected state may fail at closeOrder (throw_statement).",
+      "reason": "No adequate error log was found on this statically visible failure path.",
+      "benefit": "Distinguish this failure from successful execution and locate its boundary.",
+      "level": "error",
+      "statement": "logger.error(\"Unexpected state failed; exception reached this boundary\");",
+      "original_code": "    throw new Error(**********************);",
+      "suggested_code": "    logger.error(\"Unexpected state failed; exception reached this boundary\");\n    throw new Error(**********************);",
+      "execution_flows": [
+        [
+          "web/checkout.ts:25 closeOrder"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    },
+    {
+      "id": "5ed31a4dd8b7a690",
+      "rule": "duplicate-log",
+      "severity": "low",
+      "confidence": 0.83,
+      "path": "python/api.py",
+      "line": 40,
+      "column": 9,
+      "language": "Python",
+      "function": "reconcile",
+      "category": "exception handler",
+      "failure": "Exception handler may fail at reconcile (logger.error).",
+      "reason": "The same path can emit redundant logs for the same failure.",
+      "benefit": "Avoid double-counting failures and reduce repeated events during incident triage.",
+      "level": "error",
+      "statement": "Keep the existing event at the final handling boundary.",
+      "original_code": "        logger.error(*************************************************)",
+      "suggested_code": "Keep the existing event at the final handling boundary.",
+      "execution_flows": [
+        [
+          "python/api.py:40 reconcile"
+        ]
+      ],
+      "patch": null,
+      "patch_available": false
+    }
+  ],
+  "failure_points": [
+    {
+      "path": "web/checkout.ts",
+      "function": "saveOrder",
+      "language": "TypeScript",
+      "line": 16,
+      "column": 12,
+      "category": "database",
+      "operation": "db.query",
+      "covered": false,
+      "execution_flows": [
+        [
+          "web/checkout.ts:16 saveOrder",
+          "web/checkout.ts:17 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "web/checkout.ts",
+      "function": "closeOrder",
+      "language": "TypeScript",
+      "line": 25,
+      "column": 5,
+      "category": "unexpected state",
+      "operation": "throw_statement",
+      "covered": false,
+      "execution_flows": [
+        [
+          "web/checkout.ts:25 closeOrder"
+        ]
+      ]
+    },
+    {
+      "path": "web/client.js",
+      "function": "requestInventory",
+      "language": "JavaScript",
+      "line": 2,
+      "column": 16,
+      "category": "external API",
+      "operation": "fetch",
+      "covered": false,
+      "execution_flows": [
+        [
+          "web/client.js:2 requestInventory",
+          "web/checkout.ts:8 inventory",
+          "web/checkout.ts:9 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "web/uploads.js",
+      "function": "persistExport",
+      "language": "JavaScript",
+      "line": 8,
+      "column": 5,
+      "category": "file I/O",
+      "operation": "fs.writeFileSync",
+      "covered": true,
+      "execution_flows": [
+        [
+          "web/uploads.js:8 persistExport",
+          "web/uploads.js:9 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/api.py",
+      "function": "read_export",
+      "language": "Python",
+      "line": 29,
+      "column": 16,
+      "category": "file I/O",
+      "operation": "open",
+      "covered": false,
+      "execution_flows": [
+        [
+          "python/api.py:29 read_export",
+          "python/api.py:30 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/api.py",
+      "function": "reconcile",
+      "language": "Python",
+      "line": 37,
+      "column": 16,
+      "category": "database",
+      "operation": "db.query",
+      "covered": true,
+      "execution_flows": [
+        [
+          "python/api.py:37 reconcile",
+          "python/api.py:38 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/clients.py",
+      "function": "fetch_rate",
+      "language": "Python",
+      "line": 6,
+      "column": 12,
+      "category": "external API",
+      "operation": "httpx.get",
+      "covered": false,
+      "execution_flows": [
+        [
+          "python/clients.py:6 fetch_rate",
+          "python/api.py:10 quote_shipping",
+          "python/api.py:11 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/clients.py",
+      "function": "submit_invoice",
+      "language": "Python",
+      "line": 10,
+      "column": 12,
+      "category": "external API",
+      "operation": "httpx.post",
+      "covered": true,
+      "execution_flows": [
+        [
+          "python/clients.py:10 submit_invoice",
+          "python/api.py:17 invoice",
+          "python/api.py:18 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/jobs.py",
+      "function": "dispatch",
+      "language": "Python",
+      "line": 9,
+      "column": 22,
+      "category": "timeout",
+      "operation": "asyncio.wait_for",
+      "covered": false,
+      "execution_flows": [
+        [
+          "python/jobs.py:9 dispatch",
+          "python/jobs.py:10 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "python/jobs.py",
+      "function": "cleanup",
+      "language": "Python",
+      "line": 15,
+      "column": 5,
+      "category": "resource cleanup",
+      "operation": "connection.close",
+      "covered": false,
+      "execution_flows": [
+        [
+          "python/jobs.py:15 cleanup"
+        ]
+      ]
+    },
+    {
+      "path": "python/jobs.py",
+      "function": "require_admin",
+      "language": "Python",
+      "line": 20,
+      "column": 9,
+      "category": "authorization denial",
+      "operation": "raise_statement",
+      "covered": false,
+      "execution_flows": [
+        [
+          "python/jobs.py:20 require_admin"
+        ]
+      ]
+    },
+    {
+      "path": "java/Repository.java",
+      "function": "Repository.settle",
+      "language": "Java",
+      "line": 12,
+      "column": 13,
+      "category": "transaction",
+      "operation": "connection.commit",
+      "covered": false,
+      "execution_flows": [
+        [
+          "java/Repository.java:12 Repository.settle",
+          "java/Repository.java:14 exception handler"
+        ]
+      ]
+    },
+    {
+      "path": "java/Repository.java",
+      "function": "Repository.shutdown",
+      "language": "Java",
+      "line": 21,
+      "column": 13,
+      "category": "resource cleanup",
+      "operation": "connection.close",
+      "covered": true,
+      "execution_flows": [
+        [
+          "java/Repository.java:21 Repository.shutdown",
+          "java/Repository.java:22 exception handler"
+        ]
+      ]
+    }
+  ],
+  "call_graph": {
+    "nodes": [
+      {
+        "id": "web/checkout.ts:1:1:<module>",
+        "path": "web/checkout.ts",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "web/checkout.ts:6:8:inventory",
+        "path": "web/checkout.ts",
+        "line": 6,
+        "function": "inventory"
+      },
+      {
+        "id": "web/checkout.ts:14:8:saveOrder",
+        "path": "web/checkout.ts",
+        "line": 14,
+        "function": "saveOrder"
+      },
+      {
+        "id": "web/checkout.ts:23:8:closeOrder",
+        "path": "web/checkout.ts",
+        "line": 23,
+        "function": "closeOrder"
+      },
+      {
+        "id": "web/client.js:1:1:<module>",
+        "path": "web/client.js",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "web/client.js:1:8:requestInventory",
+        "path": "web/client.js",
+        "line": 1,
+        "function": "requestInventory"
+      },
+      {
+        "id": "web/logger.js:1:1:<module>",
+        "path": "web/logger.js",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "web/uploads.js:1:1:<module>",
+        "path": "web/uploads.js",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "web/uploads.js:6:8:persistExport",
+        "path": "web/uploads.js",
+        "line": 6,
+        "function": "persistExport"
+      },
+      {
+        "id": "web/uploads.js:16:8:logRequest",
+        "path": "web/uploads.js",
+        "line": 16,
+        "function": "logRequest"
+      },
+      {
+        "id": "python/api.py:1:1:<module>",
+        "path": "python/api.py",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "python/api.py:8:1:quote_shipping",
+        "path": "python/api.py",
+        "line": 8,
+        "function": "quote_shipping"
+      },
+      {
+        "id": "python/api.py:15:1:invoice",
+        "path": "python/api.py",
+        "line": 15,
+        "function": "invoice"
+      },
+      {
+        "id": "python/api.py:23:1:update_payment",
+        "path": "python/api.py",
+        "line": 23,
+        "function": "update_payment"
+      },
+      {
+        "id": "python/api.py:27:1:read_export",
+        "path": "python/api.py",
+        "line": 27,
+        "function": "read_export"
+      },
+      {
+        "id": "python/api.py:35:1:reconcile",
+        "path": "python/api.py",
+        "line": 35,
+        "function": "reconcile"
+      },
+      {
+        "id": "python/clients.py:1:1:<module>",
+        "path": "python/clients.py",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "python/clients.py:5:1:fetch_rate",
+        "path": "python/clients.py",
+        "line": 5,
+        "function": "fetch_rate"
+      },
+      {
+        "id": "python/clients.py:9:1:submit_invoice",
+        "path": "python/clients.py",
+        "line": 9,
+        "function": "submit_invoice"
+      },
+      {
+        "id": "python/jobs.py:1:1:<module>",
+        "path": "python/jobs.py",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "python/jobs.py:7:1:dispatch",
+        "path": "python/jobs.py",
+        "line": 7,
+        "function": "dispatch"
+      },
+      {
+        "id": "python/jobs.py:14:1:cleanup",
+        "path": "python/jobs.py",
+        "line": 14,
+        "function": "cleanup"
+      },
+      {
+        "id": "python/jobs.py:18:1:require_admin",
+        "path": "python/jobs.py",
+        "line": 18,
+        "function": "require_admin"
+      },
+      {
+        "id": "java/Repository.java:1:1:<module>",
+        "path": "java/Repository.java",
+        "line": 1,
+        "function": "<module>"
+      },
+      {
+        "id": "java/Repository.java:10:5:Repository.settle",
+        "path": "java/Repository.java",
+        "line": 10,
+        "function": "Repository.settle"
+      },
+      {
+        "id": "java/Repository.java:19:5:Repository.shutdown",
+        "path": "java/Repository.java",
+        "line": 19,
+        "function": "Repository.shutdown"
+      }
+    ],
+    "edges": [
+      {
+        "from": "web/checkout.ts:6:8:inventory",
+        "to": "web/client.js:1:8:requestInventory",
+        "line": 8
+      },
+      {
+        "from": "python/api.py:8:1:quote_shipping",
+        "to": "python/clients.py:5:1:fetch_rate",
+        "line": 10
+      },
+      {
+        "from": "python/api.py:15:1:invoice",
+        "to": "python/clients.py:9:1:submit_invoice",
+        "line": 17
+      }
+    ]
+  }
+}

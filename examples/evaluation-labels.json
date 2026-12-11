@@ -1,0 +1,38 @@
+{
+  "checkout": {
+    "findings": [
+      ["java/Repository.java", 14, "silent-exception"],
+      ["python/api.py", 11, "silent-exception"],
+      ["python/api.py", 24, "sensitive-log"],
+      ["python/api.py", 31, "wrong-level"],
+      ["python/api.py", 40, "duplicate-log"],
+      ["python/jobs.py", 10, "silent-exception"],
+      ["python/jobs.py", 15, "missing-log"],
+      ["python/jobs.py", 20, "missing-log"],
+      ["web/checkout.ts", 9, "silent-exception"],
+      ["web/checkout.ts", 18, "wrong-level"],
+      ["web/checkout.ts", 25, "missing-log"],
+      ["web/uploads.js", 17, "sensitive-log"]
+    ],
+    "negative_controls": [
+      ["java/Repository.java", 21], ["java/Repository.java", 23], ["python/api.py", 19],
+      ["python/api.py", 39], ["python/clients.py", 10], ["web/uploads.js", 8],
+      ["web/uploads.js", 10], ["web/logger.js", 2]
+    ]
+  },
+  "worker": {
+    "findings": [
+      ["bridge.js", 16, "missing-log"],
+      ["bridge.js", 25, "silent-exception"],
+      ["worker.py", 11, "silent-exception"],
+      ["worker.py", 20, "wrong-level"],
+      ["worker.py", 34, "missing-log"],
+      ["worker.py", 39, "missing-log"],
+      ["worker.py", 56, "missing-log"]
+    ],
+    "negative_controls": [
+      ["bridge.js", 6], ["bridge.js", 8], ["worker.py", 26], ["worker.py", 28],
+      ["worker.py", 33], ["worker.py", 44], ["worker.py", 45], ["worker.py", 51]
+    ]
+  }
+}

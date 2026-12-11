@@ -1,0 +1,6 @@
+{
+  "name": "checkout-observability-example",
+  "private": true,
+  "type": "module",
+  "dependencies": { "express": "^5.0.0", "pino": "^9.0.0" }
+}
